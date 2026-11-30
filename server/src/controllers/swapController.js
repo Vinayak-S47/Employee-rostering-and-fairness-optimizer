@@ -109,6 +109,13 @@ const createSwapRequest = async (req, res, next) => {
     ]);
 
     if (reqProfile && tgtProfile) {
+      // Check clinical role compatibility (e.g. Doctor cannot swap with Nurse)
+      if (reqProfile.jobCategory !== tgtProfile.jobCategory) {
+        violations.push(
+          `Clinical Role Incompatibility: You are registered as a ${reqProfile.jobCategory} (${reqProfile.jobTitle || ''}), but the selected colleague is a ${tgtProfile.jobCategory} (${tgtProfile.jobTitle || ''}). Shift swaps are strictly restricted to staff with the same clinical role to ensure statutory hospital department coverage.`
+        );
+      }
+
       // Check target can work requester's shift
       const tgtEligibleDepts = [tgtProfile.department.toString(), ...(tgtProfile.eligibleDepartments || []).map((d) => d.toString())];
       if (!tgtEligibleDepts.includes(reqAssign.department._id.toString())) {

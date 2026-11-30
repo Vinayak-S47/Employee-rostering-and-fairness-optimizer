@@ -384,7 +384,7 @@ const archiveRoster = async (req, res, next) => {
 
 const getRosterAssignments = async (req, res, next) => {
   try {
-    const { department, employee, date } = req.query;
+    const { department, employee, date, scope } = req.query;
     const filter = { roster: req.params.id };
     if (department) filter.department = department;
     if (employee) filter.employee = employee;
@@ -395,11 +395,15 @@ const getRosterAssignments = async (req, res, next) => {
       filter.date = { $gte: d, $lt: nextDay };
     }
 
-    // Employees see only their own assignments
-    if (req.user.role === 'employee') filter.employee = req.user._id;
+    // In a draft roster, employees only see their own assignments unless scope=peers.
+    // In a published roster, staff can view assignments across the schedule to coordinate peer swaps.
+    const roster = await Roster.findById(req.params.id).select('status');
+    if (req.user.role === 'employee' && roster?.status === 'draft' && scope !== 'peers') {
+      filter.employee = req.user._id;
+    }
 
     const assignments = await Assignment.find(filter)
-      .populate('employee', 'firstName lastName email')
+      .populate('employee', 'firstName lastName email employeeId')
       .populate('department', 'name code color')
       .populate('shiftTemplate', 'name code shiftType startTime endTime color')
       .sort({ startDatetime: 1 });

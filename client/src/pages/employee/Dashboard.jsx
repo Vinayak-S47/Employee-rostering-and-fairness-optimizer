@@ -11,6 +11,7 @@ const EmployeeDashboard = () => {
   const [shifts, setShifts] = useState([])
   const [leaves, setLeaves] = useState([])
   const [swaps, setSwaps] = useState([])
+  const [activeRosterId, setActiveRosterId] = useState('')
   const [loading, setLoading] = useState(true)
 
   // Swap modal states
@@ -32,13 +33,17 @@ const EmployeeDashboard = () => {
   const fetchEmployeeData = async () => {
     try {
       const [shiftRes, leaveRes, swapRes] = await Promise.all([
-        rosterAPI.getAll({ status: 'published', limit: 1 }).catch(() => ({ data: { data: [] } })),
+        rosterAPI.getAll({ limit: 5 }).catch(() => ({ data: { data: [] } })),
         leaveAPI.getAll({ limit: 5 }).catch(() => ({ data: { data: [] } })),
         swapAPI.getAll({ limit: 10 }).catch(() => ({ data: { data: [] } }))
       ])
 
-      if (shiftRes.data?.data?.[0]?._id) {
-        const assignRes = await rosterAPI.getAssignments(shiftRes.data.data[0]._id, { employee: user._id })
+      const rList = shiftRes.data?.data || []
+      const currentRoster = rList.find(r => r.status === 'published') || rList[0]
+
+      if (currentRoster?._id) {
+        setActiveRosterId(currentRoster._id)
+        const assignRes = await rosterAPI.getAssignments(currentRoster._id, { employee: user._id })
         setShifts(assignRes.data?.data || [])
       }
       setLeaves(leaveRes.data?.data || [])
@@ -63,13 +68,13 @@ const EmployeeDashboard = () => {
     setLoadingPeerShifts(true)
 
     try {
-      if (shift.roster) {
-        const rosterId = typeof shift.roster === 'object' ? shift.roster._id : shift.roster
-        const res = await rosterAPI.getAssignments(rosterId, { limit: 100 })
+      const targetRosterId = typeof shift.roster === 'object' ? shift.roster?._id : (shift.roster || activeRosterId)
+      if (targetRosterId) {
+        const res = await rosterAPI.getAssignments(targetRosterId, { scope: 'peers' })
         const allAssignments = res.data?.data || []
-        // Eligible peer shifts: different employee, not same shift time
+        // Eligible peer shifts: different employee
         const peers = allAssignments.filter(a => {
-          const empId = typeof a.employee === 'object' ? a.employee._id : a.employee
+          const empId = typeof a.employee === 'object' ? a.employee?._id : a.employee
           return empId && empId.toString() !== user._id.toString()
         })
         setAvailablePeerShifts(peers)
@@ -388,9 +393,11 @@ const EmployeeDashboard = () => {
                   <option value="">-- Choose Colleague Shift --</option>
                   {availablePeerShifts.map(p => {
                     const pName = p.employee?.firstName ? `${p.employee.firstName} ${p.employee.lastName}` : 'Colleague'
+                    const pDept = p.department?.name || ''
+                    const pTime = p.startDatetime ? `${formatTime(p.startDatetime)} – ${formatTime(p.endDatetime)}` : ''
                     return (
                       <option key={p._id} value={p._id}>
-                        {formatDate(p.date)} - {pName} ({p.shiftTemplate?.name || p.shiftType})
+                        {formatDate(p.date)}: {pName} [{pDept}] • {p.shiftTemplate?.name || p.shiftType} ({pTime})
                       </option>
                     )
                   })}
