@@ -22,6 +22,8 @@ const rosterRoutes = require('./routes/rosters');
 const analyticsRoutes = require('./routes/analytics');
 const notificationRoutes = require('./routes/notifications');
 const shiftRoutes = require('./routes/shiftTemplates');
+const swapRoutes = require('./routes/swaps');
+const availabilityRoutes = require('./routes/availability');
 
 const app = express();
 const server = http.createServer(app);
@@ -70,6 +72,8 @@ app.use('/api/rosters',        rosterRoutes);
 app.use('/api/analytics',      analyticsRoutes);
 app.use('/api/notifications',  notificationRoutes);
 app.use('/api/shifts',         shiftRoutes);
+app.use('/api/swaps',          swapRoutes);
+app.use('/api/availability',   availabilityRoutes);
 
 // Health check
 app.get('/health', (req, res) => {

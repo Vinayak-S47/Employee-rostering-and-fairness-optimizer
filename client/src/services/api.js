@@ -99,3 +99,18 @@ export const notifAPI = {
   markRead:     (id)     => api.patch(`/notifications/${id}/read`),
   markAllRead:  ()       => api.patch('/notifications/mark-all-read'),
 }
+
+// ── Shift Swaps ───────────────────────────────────────────────────────────────
+export const swapAPI = {
+  getAll:       (params)     => api.get('/swaps', { params }),
+  create:       (data)       => api.post('/swaps', data),
+  respond:      (id, data)   => api.patch(`/swaps/${id}/respond`, data),
+  review:       (id, data)   => api.patch(`/swaps/${id}/review`, data),
+}
+
+// ── Availability ──────────────────────────────────────────────────────────────
+export const availabilityAPI = {
+  getMy:        (params)     => api.get('/availability/my', { params }),
+  submit:       (data)       => api.post('/availability', data),
+  getDept:      (params)     => api.get('/availability/department', { params }),
+}
